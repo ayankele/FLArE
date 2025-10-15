@@ -68,8 +68,8 @@ void PixelMap3D::InitializePM()
   for (G4int ibin=0; ibin<fNBinZ+1; ++ibin){
     fBinZ.push_back(ibin*fResZ + fPMXYZMin.z() - fPMShiftedCenterXYZ.z());
   }
-  const G4int num_bins_xyz[3] = {fNBinX, fNBinY, fNBinZ};
 
+  const G4int num_bins_xyz[3] = {fNBinX, fNBinY, fNBinZ};
   TString histname, histtitle;
   histname.Form("evt_%d_3DHit", fEvtID);
   histtitle.Form("3DView: EvtID %d PDG %d", fEvtID, fGeneratorPDG);
@@ -127,9 +127,31 @@ void PixelMap3D::InitializePM()
   G4cout<<"PixelMap3D : initialization completed"<<G4endl;
 }
 
-void PixelMap3D::FillEntry(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim)
+void PixelMap3D::FillEntry(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim, G4int prim_pdg)
 {
   G4double edep = hit->GetEdep();
+  G4double pid = hit->GetPID();
+  G4double tid = hit->GetTID();
+  G4double pdg = hit->GetParticle();
+  int label = 0;
+  int label_prim = 0;
+  if     (abs(pdg)==11)   label = 1;
+  else if(abs(pdg)==13)   label = 2;
+  else if(abs(pdg)==2212) label = 3;
+  else if(abs(pdg)==2112) label = 4;
+  else if(abs(pdg)==211)  label = 5;
+  else if(abs(pdg)==111)  label = 6;
+  else if(abs(pdg)==22)   label = 7;
+  else if(abs(pdg)==321)  label = 8;
+  if     (abs(prim_pdg)==11)   label_prim = 1;
+  else if(abs(prim_pdg)==13)   label_prim = 2;
+  else if(abs(prim_pdg)==2212) label_prim = 3;
+  else if(abs(prim_pdg)==2112) label_prim = 4;
+  else if(abs(prim_pdg)==211)  label_prim = 5;
+  else if(abs(prim_pdg)==111)  label_prim = 6;
+  else if(abs(prim_pdg)==22)   label_prim = 7;
+  else if(abs(prim_pdg)==321)  label_prim = 8;
+
   G4double pos_x = pos_xyz[0] - fPMShiftedCenterXYZ.x();
   G4double pos_y = pos_xyz[1] - fPMShiftedCenterXYZ.y();
   G4double pos_z = pos_xyz[2] - fPMShiftedCenterXYZ.z();
@@ -137,7 +159,17 @@ void PixelMap3D::FillEntry(const Double_t* pos_xyz, const Double_t* vtx_xyz, con
   G4double vtx_y = vtx_xyz[1] - fPMShiftedCenterXYZ.y();
   G4double vtx_z = vtx_xyz[2] - fPMShiftedCenterXYZ.z();
   Double_t relative_pos_xyz[3] = {pos_x, pos_y, pos_z};
-  hist3DEdep->Fill(relative_pos_xyz, edep);
+  Long64_t bin = hist3DEdep->Fill(relative_pos_xyz, edep);
+
+  if(bin == labels.size()) { // First particle in pixel
+      labels.push_back(label);
+      labels_prim.push_back(label_prim);
+  }
+  else if (hist3DEdep->GetBinContent(bin) - edep < 0) { // Greater energy from current particle
+      labels[bin] = label;
+      labels_prim[bin] = label_prim;
+  }
+
   hitClusterZX[0]->Fill(pos_z, pos_x, edep);
   hitClusterZY[0]->Fill(pos_z, pos_y, edep);
   hitClusterZX[idxPrim+1]->Fill(pos_z, pos_x, edep);
@@ -148,8 +180,32 @@ void PixelMap3D::FillEntry(const Double_t* pos_xyz, const Double_t* vtx_xyz, con
   vtxHitClusterZY[idxPrim+1]->Fill(pos_z-vtx_z, pos_y-vtx_y, edep);
 }
 
-void PixelMap3D::FillEntryWithToyElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, Double_t edep, const Int_t idxPrim)
+void PixelMap3D::FillEntryWithToyElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim, G4int prim_pdg)
 {
+  G4double edep = hit->GetEdep();
+  G4double pid = hit->GetPID();
+  G4double tid = hit->GetTID();
+  G4double pdg = hit->GetParticle();
+  int label = 0;
+  int label_prim = 0;
+  if     (abs(pdg)==11)   label = 1;
+  else if(abs(pdg)==13)   label = 2;
+  else if(abs(pdg)==2212) label = 3;
+  else if(abs(pdg)==2112) label = 4;
+  else if(abs(pdg)==211)  label = 5;
+  else if(abs(pdg)==111)  label = 6;
+  else if(abs(pdg)==22)   label = 7;
+  else if(abs(pdg)==321)  label = 8;
+  if     (abs(prim_pdg)==11)   label_prim = 1;
+  else if(abs(prim_pdg)==13)   label_prim = 2;
+  else if(abs(prim_pdg)==2212) label_prim = 3;
+  else if(abs(prim_pdg)==2112) label_prim = 4;
+  else if(abs(prim_pdg)==211)  label_prim = 5;
+  else if(abs(prim_pdg)==111)  label_prim = 6;
+  else if(abs(prim_pdg)==22)   label_prim = 7;
+  else if(abs(prim_pdg)==321)  label_prim = 8;
+  //std::cout <<pdg<<","<<prim_pdg<<std::endl;
+
   G4double pos_x = pos_xyz[0] - fPMShiftedCenterXYZ.x();
   G4double pos_y = pos_xyz[1] - fPMShiftedCenterXYZ.y();
   G4double pos_z = pos_xyz[2] - fPMShiftedCenterXYZ.z();
@@ -188,7 +244,16 @@ void PixelMap3D::FillEntryWithToyElectronTransportation(const Double_t* pos_xyz,
         for (G4int i= 0; i< 3; ++i) {
           pos_center[i] = hist3DEdep->GetAxis(i)->GetBinCenter(xyz_bin[i]);
         }
-        hist3DEdep->Fill(pos_center, weight*edep);
+        Long64_t bin = hist3DEdep->Fill(pos_center, weight*edep);
+
+	if(bin == labels.size()) { // First particle in pixel
+            labels.push_back(label);
+	    labels_prim.push_back(label_prim);
+        }
+        else if (hist3DEdep->GetBinContent(bin) - weight*edep < 0) { // Greater energy from current particle
+            labels[bin] = label;
+            labels_prim[bin] = label_prim;
+        }
       } // end of y-bins
     } // end of x-bins
   } // end of z-bins
@@ -219,8 +284,22 @@ void PixelMap3D::FillEntryWithToyElectronTransportation(const Double_t* pos_xyz,
   }
 }
 
-void PixelMap3D::FillEntryWithToySingleElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, Double_t edep, const Int_t idxPrim) 
+void PixelMap3D::FillEntryWithToySingleElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim, G4int prim_pdg)
 {
+  G4double edep = hit->GetEdep();
+  G4double pid = hit->GetPID();
+  G4double tid = hit->GetTID();
+  G4double pdg = hit->GetParticle();
+  int label = 0;
+  if     (abs(pdg)==11)   label = 1;
+  else if(abs(pdg)==13)   label = 2;
+  else if(abs(pdg)==2212) label = 3;
+  else if(abs(pdg)==2112) label = 4;
+  else if(abs(pdg)==211)  label = 5;
+  else if(abs(pdg)==111)  label = 6;
+  else if(abs(pdg)==22)   label = 7;
+  else if(abs(pdg)==321)  label = 8;
+
   G4double pos_x = pos_xyz[0] - fPMShiftedCenterXYZ.x();
   G4double pos_y = pos_xyz[1] - fPMShiftedCenterXYZ.y();
   G4double pos_z = pos_xyz[2] - fPMShiftedCenterXYZ.z();
@@ -254,7 +333,14 @@ void PixelMap3D::FillEntryWithToySingleElectronTransportation(const Double_t* po
     vtxHitClusterZY[0]->Fill(smeared_z-vtx_z, smeared_y-vtx_y, Wion);
     vtxHitClusterZY[idxPrim+1]->Fill(smeared_z-vtx_z, smeared_y-vtx_y, Wion);
     G4double smeared_xyz[3] = {smeared_x, smeared_y, smeared_z};
-    hist3DEdep->Fill(smeared_xyz, Wion);
+    Long64_t bin = hist3DEdep->Fill(smeared_xyz, Wion);
+
+    if(bin == labels.size()) { // First particle in pixel
+        labels.push_back(label);
+    }
+    else if (hist3DEdep->GetBinContent(bin) - Wion < 0) { // Greater energy from current particle
+        labels[bin] = label;
+    }
   }
 }
 

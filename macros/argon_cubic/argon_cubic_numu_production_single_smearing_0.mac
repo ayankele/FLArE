@@ -1,0 +1,20 @@
+/control/execute argon_cubic.mac
+    
+/random/setSeeds 42 47
+/run/initialize
+
+/genie/useGenie true
+/genie/genieInput numu_ar40_e_0-10GeV_uniform.gst.root
+/genie/genieIStart 0
+/genie/vtxOpt 1
+
+/histo/save3DEvd true
+/histo/save2DEvd true
+/histo/saveHit false
+/histo/addDiffusion single
+/histo/samplingCalo false
+/histo/circleFit false
+/histo/fileName argon_cubic_numu_production_single_smearing_0.root
+/hdf5/saveG4Hits true
+
+/run/beamOn 5

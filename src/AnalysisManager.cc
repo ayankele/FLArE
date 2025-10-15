@@ -737,16 +737,17 @@ void AnalysisManager::FillTrueEdep(G4int sdId, std::string sdName)
             hit->GetEdep(), pos_x, pos_y, pos_z);
       }
 
+      G4int prim_pdg = BacktrackToPrimaryPDG(sdId, hit);
       if ((sdName == "lArBoxSD/lar_box") && (m_addDiffusion == "toy")) {
-        pm3D->FillEntryWithToyElectronTransportation(hit_position_xyz, vtx_xyz, hit->GetEdep(), whichPrim);
+        pm3D->FillEntryWithToyElectronTransportation(hit_position_xyz, vtx_xyz, hit, whichPrim, prim_pdg);
       } else if ((sdName == "lArBoxSD/lar_box") && (m_addDiffusion == "single")) {
-        pm3D->FillEntryWithToySingleElectronTransportation(hit_position_xyz, vtx_xyz, hit->GetEdep(), whichPrim);
+        pm3D->FillEntryWithToySingleElectronTransportation(hit_position_xyz, vtx_xyz, hit, whichPrim, prim_pdg);
       } else if (sdName == "lArBoxSD/lar_box") {
-        pm3D->FillEntry(hit_position_xyz, vtx_xyz, hit, whichPrim);
+        pm3D->FillEntry(hit_position_xyz, vtx_xyz, hit, whichPrim, prim_pdg);
       } 
       if ((sdName=="SamplingCaloXSD/lar_box") ||
           (sdName=="SamplingCaloYSD/lar_box")) {
-        pm3D->FillEntry(hit_position_xyz, vtx_xyz, hit, whichPrim);
+        pm3D->FillEntry(hit_position_xyz, vtx_xyz, hit, whichPrim, prim_pdg);
       }
 
 
@@ -986,7 +987,9 @@ void AnalysisManager::HDF5Maker(hep_hpc::hdf5::File& h5file) {
                   make_scalar_column<float>("edep"),
                   make_scalar_column<float>("x"),
                   make_scalar_column<float>("y"),
-                  make_scalar_column<float>("z"));
+                  make_scalar_column<float>("z"),
+                  make_scalar_column<float>("hit_label"),
+		  make_scalar_column<float>("hit_label_primary"));
     THnSparseF* hist3DEdep = pm3D->Get3DPixelMap();
     Int_t dim = hist3DEdep->GetNdimensions();
     Double_t* x = new Double_t[dim + 1];
@@ -997,7 +1000,35 @@ void AnalysisManager::HDF5Maker(hep_hpc::hdf5::File& h5file) {
       for (Int_t d = 0; d < dim; ++d) {
         x[d] = hist3DEdep->GetAxis(d)->GetBinCenter(bins[d]);
       }
-      pm_data.insert(evtID, neutrino.NuIdx(), i, x[3], x[0], x[1], x[2]);
+      pm_data.insert(evtID, neutrino.NuIdx(), i, x[3], x[0], x[1], x[2],
+	             pm3D->GetLabels(i), pm3D->GetLabelsPrimary(i));
     }
   }
+}
+
+G4int AnalysisManager::BacktrackToPrimaryPDG(G4int sdId, LArBoxHit* hit_last) {
+    G4int pid = hit_last->GetPID();
+    G4int pdg = hit_last->GetParticle();
+
+    LArBoxHitsCollection* hitCollection_bt = dynamic_cast<LArBoxHitsCollection*>(hcofEvent->GetHC(sdId));
+    if (!hitCollection_bt) {std::cout << "No Hit Collection\n"; return 0;}
+    while (pid!=0 && abs(pdg)!=12 && abs(pdg)!=14) {
+      bool match=false;
+      for (auto hit: *hitCollection_bt->GetVector()) {
+        if (hit->GetTID() == pid) {
+	    match=true;
+	    if (abs(hit->GetParticle()) == 12 || abs(hit->GetParticle() == 14)) {
+	      pid=0;
+              break;
+	    }
+
+            pid = hit->GetPID();
+	    pdg = hit->GetParticle();
+	    break;
+        }
+      }
+      if(!match) {std::cout<<pdg<<","<<pid<<std::endl;pid=0;}
+    }
+
+    return pdg;
 }

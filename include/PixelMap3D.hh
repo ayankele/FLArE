@@ -23,9 +23,9 @@ class PixelMap3D {
 
     void SetPMBoundary(G4ThreeVector min_xyz, G4ThreeVector max_xyz);
     void InitializePM();
-    void FillEntry(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim);
-    void FillEntryWithToyElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, Double_t edep, const Int_t idxPrim);
-    void FillEntryWithToySingleElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, Double_t edep, const Int_t idxPrim);
+    void FillEntry(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim, G4int prim_pdg);
+    void FillEntryWithToyElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim, G4int prim_pdg);
+    void FillEntryWithToySingleElectronTransportation(const Double_t* pos_xyz, const Double_t* vtx_xyz, const LArBoxHit* hit, const Int_t idxPrim, G4int prim_pdg);
     void Write2DPMToFile(TFile* thefile);
     void Write3DPMToFile(TFile* thefile);
     //void Process3DPM(hep_hpc::hdf5::File &h5file, FPFNeutrino neutrino, G4bool save3D);
@@ -40,6 +40,8 @@ class PixelMap3D {
     TH2F* Get2DPixelMapZY(G4int idx) { return hitClusterZY[idx]; }
     TH2F* Get2DVtxPixelMapZX(G4int idx) { return vtxHitClusterZX[idx]; }
     TH2F* Get2DVtxPixelMapZY(G4int idx) { return vtxHitClusterZY[idx]; }
+    int GetLabels(int hit) { return labels[hit]; };
+    int GetLabelsPrimary(int hit) { return labels_prim[hit]; };
 
     void SetEventID(G4int val) { fEvtID = val; }
 
@@ -58,6 +60,8 @@ class PixelMap3D {
     std::vector<TH2F*> vtxHitClusterZX;
     std::vector<TH2F*> vtxHitClusterZY;
     THnSparseF* hist3DEdep;
+    std::vector<int> labels;
+    std::vector<int> labels_prim;
 };
 
 #endif

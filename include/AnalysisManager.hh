@@ -189,6 +189,7 @@ class AnalysisManager {
     void HDF5Maker(hep_hpc::hdf5::File &h5file);
     double GetTotalEnergy(double px, double py, double pz, double m);
     void FillPseudoRecoVar();
+    G4int BacktrackToPrimaryPDG(G4int sdId, LArBoxHit* hit_last);
 
     G4int NumberOfSDs;
     std::set<std::pair<int, std::string> > SDNamelist;
